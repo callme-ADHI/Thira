@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thira Fashion - Admin Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #fafafa;
+            color: #333;
+        }
+
+        /* Login Form */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #87ceeb 0%, #1e3a8a 100%);
+        }
+
+        .login-form {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-form h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #1e3a8a;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #87ceeb;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Admin Dashboard */
+        .admin-dashboard {
+            display: none;
+        }
+
+        .admin-header {
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .admin-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        .admin-user {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #ff3742;
+        }
+
+        .admin-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Tab Navigation */
+        .admin-tabs {
+            display: flex;
+            background: white;
+            border-radius: 10px;
+            padding: 0.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .admin-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .admin-tab.active {
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+        }
+
+        .admin-tab:hover:not(.active) {
+            background: #f0f8ff;
+        }
+
+        /* Works Section (Instagram-style) */
+        .works-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .works-stats {
+            display: flex;
+            gap: 2rem;
+            color: #666;
+        }
+
+        .add-work-btn {
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .add-work-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Instagram-style grid */
+        .works-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .work-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .work-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .work-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .work-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .work-item:hover .work-overlay {
+            opacity: 1;
+        }
+
+        .work-info h4 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .work-info .category {
+            background: rgba(135, 206, 235, 0.8);
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .work-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .featured-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ffd700;
+            color: #333;
+            padding: 0.3rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 2rem auto;
+            padding: 2rem;
+            border-radius: 15px;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 1rem;
+        }
+
+        .modal-header h3 {
+            color: #1e3a8a;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #87ceeb;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+        }
+
+        /* Image Upload */
+        .image-upload {
+            border: 2px dashed #87ceeb;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .image-upload:hover {
+            background: #f0f8ff;
+        }
+
+        .image-upload.dragover {
+            border-color: #1e3a8a;
+            background: #f0f8ff;
+        }
+
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        /* Categories Section */
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .category-info h4 {
+            color: #1e3a8a;
+            margin-bottom: 0.3rem;
+        }
+
+        .category-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-edit {
+            background: #87ceeb;
+            color: white;
+        }
+
+        .btn-delete {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-sm:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Featured Works Section */
+        .featured-positions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .position-slot {
+            aspect-ratio: 1;
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .position-slot:hover {
+            border-color: #87ceeb;
+            background: #f0f8ff;
+        }
+
+        .position-slot.filled {
+            border: none;
+            overflow: hidden;
+        }
+
+        .position-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .position-number {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .remove-featured {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .admin-container {
+                padding: 1rem;
+            }
+            
+            .admin-header {
+                padding: 1rem;
+            }
+            
+            .works-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .featured-positions {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(3, 1fr);
+            }
+            
+            .works-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        /* Loading and Empty States */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 1rem;
+            color: #1e3a8a;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Success/Error Messages */
+        .message {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Form -->
+    <div id="login-container" class="login-container">
+        <form class="login-form" id="login-form">
+            <h2>Thira Fashion Admin</h2>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit" class="login-btn" id="login-btn">Login</button>
+            <div id="login-error" style="margin-top: 1rem; color: #ff4757; text-align: center;"></div>
+        </form>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="admin-dashboard">
+        <!-- Header -->
+        <header class="admin-header">
+            <div class="admin-title">Thira Fashion Admin</div>
+            <div class="admin-user">
+                <span id="user-email"></span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <div class="admin-container">
+            <!-- Tab Navigation -->
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="switchTab('works')">Works</button>
+                <button class="admin-tab" onclick="switchTab('categories')">Categories</button>
+                <button class="admin-tab" onclick="switchTab('featured')">Featured</button>
+            </div>
+
+            <!-- Works Tab -->
+            <div id="works-tab" class="tab-content active">
+                <div class="works-header">
+                    <div>
+                        <h2>All Works</h2>
+                        <div class="works-stats">
+                            <span>Total: <span id="total-works">0</span></span>
+                            <span>Featured: <span id="featured-works">0</span></span>
+                        </div>
+                    </div>
+                    <button class="add-work-btn" onclick="openAddWorkModal()">
+                        ➕ Add New Work
+                    </button>
+                </div>
+
+                <div id="works-grid" class="works-grid">
+                    <div class="loading">Loading works...</div>
+                </div>
+            </div>
+
+            <!-- Categories Tab -->
+            <div id="categories-tab" class="tab-content">
+                <div class="works-header">
+                    <h2>Categories</h2>
+                    <button class="add-work-btn" onclick="openAddCategoryModal()">
+                        ➕ Add Category
+                    </button>
+                </div>
+
+                <div id="categories-list">
+                    <div class="loading">Loading categories...</div>
+                </div>
+            </div>
+
+            <!-- Featured Tab -->
+            <div id="featured-tab" class="tab-content">
+                <h2>Featured Works (Homepage Showcase)</h2>
+                <p style="margin-bottom: 2rem; color: #666;">
+                    Drag works here to feature them on the homepage. You can have up to 6 featured works.
+                </p>
+
+                <div id="featured-positions" class="featured-positions">
+                    <!-- Featured positions will be populated here -->
+                </div>
+
+                <div id="available-works">
+                    <h3>Available Works</h3>
+                    <div id="available-works-grid" class="works-grid">
+                        <div class="loading">Loading available works...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Work Modal -->
+    <div id="work-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="work-modal-title">Add New Work</h3>
+                <button class="close-btn" onclick="closeModal('work-modal')">&times;</button>
+            </div>
+
+            <form id="work-form">
+                <div class="form-group">
+                    <label for="work-name">Work Name:</label>
+                    <input type="text" id="work-name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="work-description">Description:</label>
+                    <textarea id="work-description" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="work-category">Category:</label>
+                    <select id="work-category" required>
+                        <!-- Options populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="work-featured">
+                        <label for="work-featured">Featured Work</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Work Image:</label>
+                    <div class="image-upload" id="image-upload">
+                        <div>📷 Click or drag image here</div>
+                        <input type="file" id="work-image" accept="image/*" style="display: none;">
+                        <img id="image-preview" class="image-preview" style="display: none;">
+                    </div>
+                </div>
+
+                <button type="submit" class="login-btn">Save Work</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add/Edit Category Modal -->
+    <div id="category-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="category-modal-title">Add New Category</h3>
+                <button class="close-btn" onclick="closeModal('category-modal')">&times;</button>
+            </div>
+
+            <form id="category-form">
+                <div class="form-group">
+                    <label for="category-id">Category ID (lowercase, no spaces):</label>
+                    <input type="text" id="category-id" required pattern="[a-z-]+" placeholder="e.g., wedding-wear">
+                </div>
+
+                <div class="form-group">
+                    <label for="category-name">Display Name:</label>
+                    <input type="text" id="category-name" required placeholder="e.g., Wedding Wear">
+                </div>
+
+                <div class="form-group">
+                    <label for="category-order">Display Order:</label>
+                    <input type="number" id="category-order" required min="0" value="0">
+                </div>
+
+                <button type="submit" class="login-btn">Save Category</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://zwlntoerkhvfucqqqubc.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3bG50b2Vya2h2ZnVjcXFxdWJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg3OTI1MDYsImV4cCI6MjA3NDM2ODUwNn0.nr0FZTQXLrQf0tYkvvXNNL4tvaDNbiJJyzRnWaY5LIc';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Global variables
+        let currentUser = null;
+        let currentWorks = [];
+        let currentCategories = [];
+        let editingWork = null;
+        let editingCategory = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async function() {
+            await checkAuthState();
+            setupEventListeners();
+        });
+
+        // Check authentication state
+        async function checkAuthState() {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                
+                if (session) {
+                    currentUser = session.user;
+                    showDashboard();
+                    await loadDashboardData();
+                } else {
+                    showLogin();
+                }
+            } catch (error) {
+                console.error('Error checking auth state:', error);
+                showLogin();
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Login form
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+
+            // Work form
+            document.getElementById('work-form').addEventListener('submit', handleWorkSubmit);
+
+            // Category form
+            document.getElementById('category-form').addEventListener('submit', handleCategorySubmit);
+
+            // Image upload
+            setupImageUpload();
+        }
+
+        // Handle login
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('login-btn');
+            const errorDiv = document.getElementById('login-error');
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Logging in...';
+            errorDiv.textContent = '';
+
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw error;
+
+                currentUser = data.user;
+                showDashboard();
+                await loadDashboardData();
+
+            } catch (error) {
+                console.error('Login error:', error);
+                errorDiv.textContent = error.message || 'Login failed';
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Login';
+            }
+        }
+
+        // Show dashboard
+        function showDashboard() {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('admin-dashboard').style.display = 'block';
+            document.getElementById('user-email').textContent = currentUser.email;
+        }
+
+        // Show login
+        function showLogin() {
+            document.getElementById('login-container').style.display = 'flex';
+            document.getElementById('admin-dashboard').style.display = 'none';
+        }
+
+        // Logout
+        async function logout() {
+            try {
+                await supabase.auth.signOut();
+                currentUser = null;
+                showLogin();
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                await Promise.all([
+                    loadCategories(),
+                    loadWorks(),
+                    loadFeaturedWorks()
+                ]);
+                
+                updateWorkStats();
+                displayWorks();
+                displayCategories();
+                displayFeaturedPositions();
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        // Load categories
+        async function loadCategories() {
+            try {
+                const { data, error } = await supabase
+                    .from('categories')
+                    .select('*')
+                    .order('display_order', { ascending: true });
+
+                if (error) throw error;
+                currentCategories = data || [];
+                
+                // Populate category dropdown
+                const categorySelect = document.getElementById('work-category');
+                categorySelect.innerHTML = '<option value="">Select Category</option>';
+                
+                currentCategories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category.id;
+                    option.textContent = category.name;
+                    categorySelect.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        // Load works
+        async function loadWorks() {
+            try {
+                const { data, error } = await supabase
+                    .from('works')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                currentWorks = data || [];
+                
+            } catch (error) {
+                console.error('Error loading works:', error);
+            }
+        }
+
+        // Load featured works
+        async function loadFeaturedWorks() {
+            try {
+                const { data, error } = await supabase
+                    .from('featured_works')
+                    .select(`
+                        position,
+                        works (
+                            id, name, image_url, category
+                        )
+                    `)
+                    .order('position', { ascending: true });
+
+                if (error) throw error;
+                // Handle featured works data
+                
+            } catch (error) {
+                console.error('Error loading featured works:', error);
+            }
+        }
+
+        // Switch tabs
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.admin-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        // Display works in Instagram-style grid
+        function displayWorks() {
+            const worksGrid = document.getElementById('works-grid');
+            
+            if (currentWorks.length === 0) {
+                worksGrid.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No works yet</h3>
+                        <p>Click "Add New Work" to get started</p>
+                    </div>
+                `;
+                return;
+            }
+
+            worksGrid.innerHTML = '';
+
+            currentWorks.forEach(work => {
+                const workItem = document.createElement('div');
+                workItem.className = 'work-item';
+                workItem.innerHTML = `
+                    <img src="${work.image_url || 'https://via.placeholder.com/200x200/87ceeb/1e3a8a?text=No+Image'}" 
+                         alt="${work.name}">
+                    
+                    ${work.featured ? '<div class="featured-badge">★ Featured</div>' : ''}
+                    
+                    <div class="work-overlay">
+                        <div class="work-info">
+                            <h4>${work.name}</h4>
+                            <div class="category">${getCategoryName(work.category)}</div>
+                        </div>
+                        <div class="work-actions">
+                            <button class="action-btn" onclick="editWork('${work.id}')" title="Edit">✏️</button>
+                            <button class="action-btn" onclick="toggleFeatured('${work.id}')" title="Toggle Featured">⭐</button>
+                            <button class="action-btn" onclick="deleteWork('${work.id}')" title="Delete">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                
+                worksGrid.appendChild(workItem);
+            });
+        }
+
+        // Display categories
+        function displayCategories() {
+            const categoriesList = document.getElementById('categories-list');
+            
+            if (currentCategories.length === 0) {
+                categoriesList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No categories yet</h3>
+                        <p>Click "Add Category" to get started</p>
+                    </div>
+                `;
+                return;
+            }
+
+            categoriesList.innerHTML = '';
+
+            currentCategories.forEach(category => {
+                const categoryItem = document.createElement('div');
+                categoryItem.className = 'category-item';
+                categoryItem.innerHTML = `
+                    <div class="category-info">
+                        <h4>${category.name}</h4>
+                        <p>ID: ${category.id} | Order: ${category.display_order}</p>
+                    </div>
+                    <div class="category-actions">
+                        <button class="btn-sm btn-edit" onclick="editCategory('${category.id}')">Edit</button>
+                        <button class="btn-sm btn-delete" onclick="deleteCategory('${category.id}')">Delete</button>
+                    </div>
+                `;
+                
+                categoriesList.appendChild(categoryItem);
+            });
+        }
+
+        // Display featured positions
+        function displayFeaturedPositions() {
+            const featuredPositions = document.getElementById('featured-positions');
+            featuredPositions.innerHTML = '';
+
+            for (let i = 1; i <= 6; i++) {
+                const positionSlot = document.createElement('div');
+                positionSlot.className = 'position-slot';
+                positionSlot.innerHTML = `
+                    <div class="position-number">${i}</div>
+                    <div>Drop work here</div>
+                `;
+                
+                featuredPositions.appendChild(positionSlot);
+            }
+        }
+
+        // Utility functions
+        function getCategoryName(categoryId) {
+            const category = currentCategories.find(cat => cat.id === categoryId);
+            return category ? category.name : categoryId;
+        }
+
+        function updateWorkStats() {
+            document.getElementById('total-works').textContent = currentWorks.length;
+            document.getElementById('featured-works').textContent = currentWorks.filter(work => work.featured).length;
+        }
+
+        // Modal functions
+        function openAddWorkModal() {
+            editingWork = null;
+            document.getElementById('work-modal-title').textContent = 'Add New Work';
+            document.getElementById('work-form').reset();
+            document.getElementById('image-preview').style.display = 'none';
+            document.getElementById('work-modal').style.display = 'block';
+        }
+
+        function openAddCategoryModal() {
+            editingCategory = null;
+            document.getElementById('category-modal-title').textContent = 'Add New Category';
+            document.getElementById('category-form').reset();
+            document.getElementById('category-modal').style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Edit functions
+        function editWork(workId) {
+            const work = currentWorks.find(w => w.id === workId);
+            if (!work) return;
+
+            editingWork = work;
+            document.getElementById('work-modal-title').textContent = 'Edit Work';
+            document.getElementById('work-name').value = work.name;
+            document.getElementById('work-description').value = work.description;
+            document.getElementById('work-category').value = work.category;
+            document.getElementById('work-featured').checked = work.featured;
+            
+            if (work.image_url) {
+                document.getElementById('image-preview').src = work.image_url;
+                document.getElementById('image-preview').style.display = 'block';
+            }
+            
+            document.getElementById('work-modal').style.display = 'block';
+        }
+
+        function editCategory(categoryId) {
+            const category = currentCategories.find(c => c.id === categoryId);
+            if (!category) return;
+
+            editingCategory = category;
+            document.getElementById('category-modal-title').textContent = 'Edit Category';
+            document.getElementById('category-id').value = category.id;
+            document.getElementById('category-name').value = category.name;
+            document.getElementById('category-order').value = category.display_order;
+            document.getElementById('category-id').disabled = true; // Don't allow changing ID
+            
+            document.getElementById('category-modal').style.display = 'block';
+        }
+
+        // Handle work submit
+        async function handleWorkSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('work-name').value;
+            const description = document.getElementById('work-description').value;
+            const category = document.getElementById('work-category').value;
+            const featured = document.getElementById('work-featured').checked;
+            const imageFile = document.getElementById('work-image').files[0];
+
+            try {
+                let imageUrl = editingWork?.image_url || '';
+
+                // Upload image if provided
+                if (imageFile) {
+                    const fileExt = imageFile.name.split('.').pop();
+                    const fileName = `${Date.now()}.${fileExt}`;
+                    
+                    const { data, error } = await supabase.storage
+                        .from('project-images')
+                        .upload(fileName, imageFile);
+
+                    if (error) throw error;
+
+                    const { data: { publicUrl } } = supabase.storage
+                        .from('project-images')
+                        .getPublicUrl(fileName);
+                    
+                    imageUrl = publicUrl;
+                }
+
+                const workData = {
+                    name,
+                    description,
+                    category,
+                    featured,
+                    image_url: imageUrl
+                };
+
+                if (editingWork) {
+                    // Update existing work
+                    const { error } = await supabase
+                        .from('works')
+                        .update(workData)
+                        .eq('id', editingWork.id);
+
+                    if (error) throw error;
+                } else {
+                    // Create new work
+                    const { error } = await supabase
+                        .from('works')
+                        .insert([workData]);
+
+                    if (error) throw error;
+                }
+
+                closeModal('work-modal');
+                await loadDashboardData();
+                showMessage('Work saved successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error saving work:', error);
+                showMessage('Error saving work: ' + error.message, 'error');
+            }
+        }
+
+        // Handle category submit
+        async function handleCategorySubmit(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('category-id').value;
+            const name = document.getElementById('category-name').value;
+            const displayOrder = parseInt(document.getElementById('category-order').value);
+
+            try {
+                const categoryData = { id, name, display_order: displayOrder };
+
+                if (editingCategory) {
+                    // Update existing category
+                    const { error } = await supabase
+                        .from('categories')
+                        .update({ name, display_order: displayOrder })
+                        .eq('id', editingCategory.id);
+
+                    if (error) throw error;
+                } else {
+                    // Create new category
+                    const { error } = await supabase
+                        .from('categories')
+                        .insert([categoryData]);
+
+                    if (error) throw error;
+                }
+
+                closeModal('category-modal');
+                await loadDashboardData();
+                showMessage('Category saved successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error saving category:', error);
+                showMessage('Error saving category: ' + error.message, 'error');
+            }
+        }
+
+        // Delete functions
+        async function deleteWork(workId) {
+            if (!confirm('Are you sure you want to delete this work?')) return;
+
+            try {
+                const { error } = await supabase
+                    .from('works')
+                    .delete()
+                    .eq('id', workId);
+
+                if (error) throw error;
+
+                await loadDashboardData();
+                showMessage('Work deleted successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error deleting work:', error);
+                showMessage('Error deleting work: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteCategory(categoryId) {
+            if (!confirm('Are you sure you want to delete this category?')) return;
+
+            try {
+                const { error } = await supabase
+                    .from('categories')
+                    .delete()
+                    .eq('id', categoryId);
+
+                if (error) throw error;
+
+                await loadDashboardData();
+                showMessage('Category deleted successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error deleting category:', error);
+                showMessage('Error deleting category: ' + error.message, 'error');
+            }
+        }
+
+        // Toggle featured status
+        async function toggleFeatured(workId) {
+            try {
+                const work = currentWorks.find(w => w.id === workId);
+                if (!work) return;
+
+                const { error } = await supabase
+                    .from('works')
+                    .update({ featured: !work.featured })
+                    .eq('id', workId);
+
+                if (error) throw error;
+
+                await loadDashboardData();
+                showMessage(`Work ${work.featured ? 'removed from' : 'added to'} featured!`, 'success');
+
+            } catch (error) {
+                console.error('Error toggling featured:', error);
+                showMessage('Error updating featured status: ' + error.message, 'error');
+            }
+        }
+
+        // Image upload setup
+        function setupImageUpload() {
+            const uploadArea = document.getElementById('image-upload');
+            const fileInput = document.getElementById('work-image');
+            const preview = document.getElementById('image-preview');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    handleImageSelect(files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleImageSelect(e.target.files[0]);
+                }
+            });
+        }
+
+        function handleImageSelect(file) {
+            const preview = document.getElementById('image-preview');
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            const message = document.createElement('div');
+            message.className = `message ${type}`;
+            message.textContent = text;
+            
+            const container = document.querySelector('.admin-container');
+            container.insertBefore(message, container.firstChild);
+            
+            setTimeout(() => {
+                message.remove();
+            }, 5000);
+        }
+
+        // Close modals when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

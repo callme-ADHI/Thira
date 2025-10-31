@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thira - Handcrafted Women's & Girls' Clothing</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Professional Typography - Inter + Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fcff;
+            overflow-x: hidden;
+        }
+
+        /* Splash Screen with Transition Effect */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .splash-screen.transitioning {
+            transform: translateY(-100vh);
+            opacity: 0;
+        }
+
+        .splash-screen.hidden {
+            display: none;
+        }
+
+        .splash-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 4rem;
+            font-weight: 600;
+            color: #87ceeb;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .splash-subtitle {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 300;
+            color: #cbd5e1;
+            letter-spacing: 0.05em;
+            opacity: 0;
+            transform: translateY(20px);
+            margin-bottom: 2rem;
+        }
+
+        .splash-loader {
+            width: 200px;
+            height: 3px;
+            background: rgba(135, 206, 235, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            opacity: 0;
+        }
+
+        .splash-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #87ceeb, #1e3a8a);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Navigation - Slides down from splash */
+        .navbar {
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(15px);
+            padding: 1.5rem 0;
+            position: fixed;
+            width: 100%;
+            top: -120px;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(135, 206, 235, 0.15);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .navbar.show {
+            top: 0;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .logo:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .brand-name {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-decoration: none;
+            font-family: 'Playfair Display', serif;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .brand-name:hover {
+            color: #87ceeb;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 3rem;
+        }
+
+        .nav-menu a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-menu a::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #87ceeb, #667eea);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .nav-menu a:hover::before,
+        .nav-menu a.active::before {
+            width: 80%;
+        }
+
+        .nav-menu a:hover,
+        .nav-menu a.active {
+            color: #87ceeb;
+            background: rgba(135, 206, 235, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .mobile-menu {
+            display: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .mobile-menu:hover {
+            background: rgba(135, 206, 235, 0.1);
+            color: #87ceeb;
+        }
+
+        /* Hero Section - Clean with Background Image and Interactive Smoke */
+        .hero-section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: 
+                linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.9) 50%, rgba(51, 65, 85, 0.8) 100%),
+                url('assets/images/back1.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Interactive Smoke Canvas */
+        .smoke-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: none;
+        }
+
+        /* Logo Container */
+        .hero-logo-container {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transform: translateY(50px);
+        }
+
+        /* LARGER 3D Carousel Container with Swipe Support */
+        .carousel-container {
+            width: 100%;
+            max-width: 1400px;
+            height: 550px;
+            position: relative;
+            perspective: 1200px;
+            margin-bottom: 3rem;
+            opacity: 0;
+            transform: translateY(50px);
+            touch-action: pan-y pinch-zoom;
+        }
+
+        .carousel {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 1s ease;
+        }
+
+        .carousel-item {
+            position: absolute;
+            width: 350px;
+            height: 450px;
+            left: 50%;
+            top: 50%;
+            margin-left: -175px;
+            margin-top: -225px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .carousel-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .carousel-item .overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            padding: 2rem;
+            color: white;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .carousel-item:hover .overlay {
+            transform: translateY(0);
+        }
+
+        .carousel-item:hover {
+            transform: translateY(-10px) scale(1.05);
+        }
+
+        .carousel-dots {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .carousel-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(135, 206, 235, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .carousel-dot.active {
+            background: #87ceeb;
+            transform: scale(1.3);
+        }
+
+        /* Collections Section */
+        .collections-section {
+            padding: 6rem 0;
+            background: white;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            color: #1e293b;
+            margin-bottom: 4rem;
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .showcase-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .showcase-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 1rem;
+            min-height: 600px;
+        }
+
+        .showcase-item {
+            position: relative;
+            background: #f1f5f9;
+            border-radius: 20px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        .showcase-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all 0.4s ease;
+        }
+
+        .showcase-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(15, 23, 42, 0.9));
+            color: white;
+            padding: 2rem;
+            transform: translateY(100%);
+            transition: all 0.4s ease;
+        }
+
+        .showcase-item:hover .showcase-overlay {
+            transform: translateY(0);
+        }
+
+        .showcase-item:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .showcase-item.blur {
+            filter: blur(3px);
+            opacity: 0.6;
+        }
+
+        .work-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .work-description {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            line-height: 1.4;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* More Button */
+        .more-section {
+            text-align: center;
+            padding: 3rem 0;
+            background: white;
+        }
+
+        .more-btn {
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            padding: 1.2rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .more-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(135, 206, 235, 0.4);
+        }
+
+        /* About Section - Simplified Single Content Block */
+        .about-section {
+            padding: 6rem 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .about-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 40px;
+            text-align: center;
+        }
+
+        .about-content h2 {
+            color: #87ceeb;
+            margin-bottom: 3rem;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .about-description {
+            color: #e2e8f0;
+            line-height: 1.8;
+            font-size: clamp(1.1rem, 2vw, 1.3rem);
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3rem;
+            border-radius: 20px;
+            border-left: 4px solid #87ceeb;
+            backdrop-filter: blur(10px);
+            margin-bottom: 4rem;
+        }
+
+        .contact-section {
+            margin-top: 3rem;
+        }
+
+        .contact-info {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(135, 206, 235, 0.2);
+        }
+
+        .contact-info h3 {
+            color: #87ceeb;
+            margin-bottom: 2.5rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .contact-grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            font-family: 'Inter', sans-serif;
+            color: #e2e8f0;
+            font-size: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .contact-item.clickable {
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .contact-item.clickable:hover {
+            background: rgba(135, 206, 235, 0.1);
+            transform: translateY(-5px);
+            color: #87ceeb;
+        }
+
+        .contact-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        /* Works Page */
+        .works-page {
+            margin-top: 100px;
+            padding: 4rem 0;
+            min-height: calc(100vh - 100px);
+        }
+
+        .works-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .category-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 4rem;
+            flex-wrap: wrap;
+        }
+
+        .category-tab {
+            padding: 1rem 2rem;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 50px;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .category-tab.active {
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            border-color: transparent;
+        }
+
+        .works-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+
+        .work-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .work-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .work-card img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+        }
+
+        .work-card-content {
+            padding: 2rem;
+        }
+
+        .work-card h3 {
+            color: #1e293b;
+            margin-bottom: 0.8rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        /* Individual Work Page */
+        .work-detail-page {
+            margin-top: 100px;
+            padding: 4rem 0;
+        }
+
+        .work-detail-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+        }
+
+        .work-image-gallery img {
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .work-info h1 {
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .whatsapp-btn {
+            background: #25d366;
+            color: white;
+            padding: 1.2rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: all 0.3s ease;
+            margin-top: 2rem;
+            text-decoration: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .whatsapp-btn:hover {
+            background: #1da851;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4);
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #87ceeb, #1e3a8a);
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 2rem;
+            display: inline-block;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(135, 206, 235, 0.4);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .showcase-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(6, 250px);
+            }
+            
+            .work-detail-container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            
+            .nav-menu {
+                display: none;
+            }
+            
+            .mobile-menu {
+                display: block;
+            }
+
+            .nav-container {
+                padding: 0 20px;
+            }
+
+            .about-container {
+                padding: 0 20px;
+            }
+
+            .hero-3d-logo {
+                width: 200px;
+                height: 200px;
+                margin-bottom: 2rem;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .about-description {
+                padding: 2rem;
+            }
+
+            .contact-info {
+                padding: 2rem;
+            }
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.2rem;
+            color: #64748b;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .spinner {
+            border: 3px solid #f1f5f9;
+            border-top: 3px solid #87ceeb;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-right: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Hidden utility class */
+        .hidden {
+            display: none;
+        }
+
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splash-screen">
+        <div class="splash-logo" id="splash-logo">THIRA</div>
+        <div class="splash-subtitle" id="splash-subtitle">FASHION</div>
+        <div class="splash-loader" id="splash-loader">
+            <div class="splash-progress" id="splash-progress"></div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <div class="logo-container">
+                <div class="logo">
+                    <img src="assets/images/icon.jpg" alt="Thira Logo">
+                </div>
+                <a href="#" class="brand-name" onclick="showHomePage()">THIRA</a>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" class="nav-link" onclick="showHomePage()">Home</a></li>
+                <li><a href="#" class="nav-link" onclick="showWorksPage()">Works</a></li>
+                <li><a href="#" class="nav-link" onclick="scrollToAbout()">About</a></li>
+                <li><a href="admin.html" target="_blank">Admin</a></li>
+            </ul>
+            <div class="mobile-menu">☰</div>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="home-page">
+        <!-- Hero Section with Background Image and Interactive Smoke -->
+        <section class="hero-section">
+            <!-- Interactive Smoke Canvas -->
+            <canvas class="smoke-canvas" id="smokeCanvas"></canvas>
+            
+            <!-- Hero Title -->
+            <div class="hero-logo-container" id="hero-logo-container">
+                <h1 class="hero-title">THIRA</h1>
+            </div>
+            
+            <!-- 3D Carousel -->
+            <div class="carousel-container" id="carousel-container">
+                <div class="carousel" id="carousel">
+                    <!-- Carousel items will be populated here -->
+                </div>
+            </div>
+            
+            <div class="carousel-dots" id="carousel-dots">
+                <!-- Dots will be populated here -->
+            </div>
+        </section>
+
+        <!-- Collections Section -->
+        <section class="collections-section">
+            <div class="showcase-container">
+                <h2 class="section-title">Collections</h2>
+                <div class="showcase-grid" id="showcase-grid">
+                    <div class="loading">
+                        <div class="spinner"></div>Loading collections...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- More Button Section -->
+        <section class="more-section">
+            <button class="more-btn" onclick="showWorksPage()">
+                View All Collections
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M7 10l5 5 5-5z"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- About Section - Simplified -->
+        <section class="about-section" id="about">
+            <div class="about-container">
+                <div class="about-content">
+                    <h2>About Thira</h2>
+                    <div class="about-description">
+                        Welcome to Thira Fashion, where tradition meets contemporary style. We're passionate about preserving the ancient art of Aari embroidery while creating modern, wearable pieces for today's women and children. Every piece in our collection is handcrafted with meticulous attention to detail, from intricate Aari work that tells stories through thread, to custom stitching that ensures the perfect fit, and hand-painted designs that make each garment unique.
+                    </div>
+
+                    <!-- Contact Section -->
+                    <div class="contact-section">
+                        <div class="contact-info">
+                            <h3>Get In Touch</h3>
+                            <div class="contact-grid">
+                                <div class="contact-item">
+                                    <div class="contact-icon">✉</div>
+                                    <div>thirafashion@gmail.com</div>
+                                </div>
+                                <div class="contact-item clickable" onclick="contactViaWhatsApp()">
+                                    <div class="contact-icon">📱</div>
+                                    <div>+91 9778718488</div>
+                                </div>
+                                <div class="contact-item">
+                                    <div class="contact-icon">📍</div>
+                                    <div>Palakkad, Kerala, India</div>
+                                </div>
+                                <div class="contact-item">
+                                    <div class="contact-icon">🕒</div>
+                                    <div>24/7 Available</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Works Page -->
+    <div id="works-page" class="works-page hidden">
+        <div class="works-container">
+            <h1 class="section-title">All Collections</h1>
+            
+            <div class="category-tabs" id="category-tabs">
+                <div class="loading">
+                    <div class="spinner"></div>Loading categories...
+                </div>
+            </div>
+
+            <div class="works-grid" id="works-grid">
+                <div class="loading">
+                    <div class="spinner"></div>Loading works...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Individual Work Page -->
+    <div id="work-detail-page" class="work-detail-page hidden">
+        <div class="work-detail-container" id="work-detail-container">
+            <div class="loading">
+                <div class="spinner"></div>Loading work details...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://zwlntoerkhvfucqqqubc.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3bG50b2Vya2h2ZnVjcXFxdWJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg7OTI1MDYsImV4cCI6MjA3NDM2ODUwNn0.nr0FZTQXLrQf0tYkvvXNNL4tvaDNbiJJyzRnWaY5LIc';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Global variables
+        let currentWorks = [];
+        let currentCategories = [];
+        let currentPage = 'home';
+        let carouselIndex = 0;
+        let carouselInterval;
+
+        // Interactive Smoke Animation Variables
+        let smokeCanvas, smokeCtx;
+        let particles = [];
+        let animationId;
+        let mouseX = 0, mouseY = 0;
+        let prevMouseX = 0, prevMouseY = 0;
+
+        // Enhanced Particle class for interactive smoke effect
+        class InteractiveParticle {
+            constructor(x, y, vx = 0, vy = 0) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.life = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+                this.size = Math.random() * 8 + 4;
+                this.originalSize = this.size;
+                this.opacity = Math.random() * 0.8 + 0.2;
+            }
+
+            update() {
+                // Apply some physics
+                this.vx *= 0.98;
+                this.vy *= 0.98;
+                
+                // Move particle
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Reduce life
+                this.life -= this.decay;
+                this.size = this.originalSize * this.life;
+                
+                // Add some drift
+                this.vy -= 0.1;
+                this.vx += (Math.random() - 0.5) * 0.2;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                
+                smokeCtx.save();
+                smokeCtx.globalAlpha = this.life * this.opacity;
+                
+                const gradient = smokeCtx.createRadialGradient(
+                    this.x, this.y, 0,
+                    this.x, this.y, this.size
+                );
+                
+                // Dark marine blue colors
+                gradient.addColorStop(0, 'rgba(15, 23, 42, 0.9)');
+                gradient.addColorStop(0.4, 'rgba(30, 41, 59, 0.7)');
+                gradient.addColorStop(0.7, 'rgba(51, 65, 85, 0.5)');
+                gradient.addColorStop(1, 'rgba(71, 85, 105, 0.1)');
+                
+                smokeCtx.fillStyle = gradient;
+                smokeCtx.beginPath();
+                smokeCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                smokeCtx.fill();
+                smokeCtx.restore();
+            }
+        }
+
+        // Initialize interactive smoke animation
+        function initSmokeAnimation() {
+            smokeCanvas = document.getElementById('smokeCanvas');
+            smokeCtx = smokeCanvas.getContext('2d');
+            
+            resizeSmokeCanvas();
+            window.addEventListener('resize', resizeSmokeCanvas);
+            
+            // Mouse tracking
+            smokeCanvas.addEventListener('mousemove', handleMouseMove);
+            smokeCanvas.addEventListener('mouseenter', handleMouseEnter);
+            smokeCanvas.addEventListener('mouseleave', handleMouseLeave);
+            
+            animateSmoke();
+        }
+
+        function resizeSmokeCanvas() {
+            smokeCanvas.width = window.innerWidth;
+            smokeCanvas.height = window.innerHeight;
+        }
+
+        function handleMouseMove(event) {
+            const rect = smokeCanvas.getBoundingClientRect();
+            prevMouseX = mouseX;
+            prevMouseY = mouseY;
+            mouseX = event.clientX - rect.left;
+            mouseY = event.clientY - rect.top;
+            
+            // Calculate velocity
+            const velX = mouseX - prevMouseX;
+            const velY = mouseY - prevMouseY;
+            
+            // Create particles along the mouse trail
+            const distance = Math.sqrt(velX * velX + velY * velY);
+            const steps = Math.min(Math.ceil(distance / 8), 5);
+            
+            for (let i = 0; i < steps; i++) {
+                const t = i / steps;
+                const x = prevMouseX + velX * t;
+                const y = prevMouseY + velY * t;
+                
+                // Create multiple particles with some randomness
+                for (let j = 0; j < 3; j++) {
+                    particles.push(new InteractiveParticle(
+                        x + (Math.random() - 0.5) * 20,
+                        y + (Math.random() - 0.5) * 20,
+                        velX * 0.1 + (Math.random() - 0.5) * 2,
+                        velY * 0.1 + (Math.random() - 0.5) * 2
+                    ));
+                }
+            }
+        }
+
+        function handleMouseEnter(event) {
+            const rect = smokeCanvas.getBoundingClientRect();
+            mouseX = event.clientX - rect.left;
+            mouseY = event.clientY - rect.top;
+            prevMouseX = mouseX;
+            prevMouseY = mouseY;
+        }
+
+        function handleMouseLeave() {
+            // Continue with existing particles but don't create new ones
+        }
+
+        function animateSmoke() {
+            // Clear canvas with slight trail effect
+            smokeCtx.fillStyle = 'rgba(0, 0, 0, 0.02)';
+            smokeCtx.fillRect(0, 0, smokeCanvas.width, smokeCanvas.height);
+            
+            // Update and draw particles
+            particles = particles.filter(particle => {
+                particle.update();
+                particle.draw();
+                return particle.life > 0;
+            });
+            
+            // Limit particle count for performance
+            if (particles.length > 1000) {
+                particles = particles.slice(-800);
+            }
+            
+            animationId = requestAnimationFrame(animateSmoke);
+        }
+
+        // Splash Screen Animation with Transition
+        function initSplashScreen() {
+            const tl = gsap.timeline();
+            
+            tl.to('#splash-logo', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power3.out"
+            })
+            .to('#splash-subtitle', {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out"
+            }, "-=0.5")
+            .to('#splash-loader', {
+                opacity: 1,
+                duration: 0.5
+            }, "-=0.3")
+            .to('#splash-progress', {
+                width: '100%',
+                duration: 2,
+                ease: "power2.out"
+            }, "-=0.2")
+            .to('#splash-screen', {
+                delay: 0.5,
+                duration: 1.2,
+                ease: "power3.inOut",
+                onComplete: () => {
+                    document.getElementById('splash-screen').classList.add('transitioning');
+                    // Show navbar sliding down
+                    setTimeout(() => {
+                        document.getElementById('navbar').classList.add('show');
+                        document.getElementById('splash-screen').classList.add('hidden');
+                        initHeroAnimations();
+                        initSmokeAnimation();
+                    }, 600);
+                }
+            });
+        }
+
+        // Hero Section Animations
+        function initHeroAnimations() {
+            const tl = gsap.timeline();
+            
+            tl.to('#hero-logo-container', {
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                ease: "power3.out"
+            })
+            .to('#carousel-container', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power3.out"
+            }, "-=0.6")
+            .to('#carousel-dots', {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out"
+            }, "-=0.4");
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initSplashScreen();
+            setTimeout(initializeApp, 3000);
+        });
+
+        async function initializeApp() {
+            try {
+                console.log('🚀 Initializing Thira Fashion App...');
+                
+                // Test database connection first
+                const dbConnected = await testDatabaseConnection();
+                
+                if (!dbConnected) {
+                    console.warn('⚠️ Database connection failed - app will continue with limited functionality');
+                }
+                
+                // Load data from database
+                await loadCategories();
+                await loadWorks();
+                await loadFeaturedWorks();
+                
+                // Initialize UI components
+                initializeCarousel();
+                initializeShowcase();
+                updateNavigation();
+                
+                console.log('✅ App initialization completed');
+                console.log('📊 Final state:', {
+                    worksCount: currentWorks.length,
+                    categoriesCount: currentCategories.length,
+                    dbConnected: dbConnected
+                });
+                
+            } catch (error) {
+                console.error('💥 Failed to initialize app:', error);
+                
+                // Ensure basic functionality even if initialization fails
+                initializeShowcase();
+                updateNavigation();
+            }
+        }
+
+        // Test database connection
+        async function testDatabaseConnection() {
+            try {
+                console.log('🔄 Testing Supabase connection...');
+                console.log('📍 URL:', SUPABASE_URL);
+                console.log('🔑 API Key (first 20 chars):', SUPABASE_ANON_KEY.substring(0, 20) + '...');
+                
+                // Test with a simple query
+                const { data, error, count } = await supabase
+                    .from('works')
+                    .select('*', { count: 'exact', head: true });
+                
+                if (error) {
+                    console.error('❌ Database connection failed:', error);
+                    console.error('Error details:', {
+                        message: error.message,
+                        details: error.details,
+                        hint: error.hint,
+                        code: error.code
+                    });
+                    return false;
+                }
+                
+                console.log('✅ Database connection successful');
+                console.log('📊 Works table count:', count);
+                return true;
+            } catch (error) {
+                console.error('💥 Database connection error:', error);
+                return false;
+            }
+        }
+
+        // Load categories from Supabase with robust error handling
+        async function loadCategories() {
+            try {
+                console.log('🔄 Loading categories...');
+                
+                const { data, error } = await supabase
+                    .from('categories')
+                    .select('*')
+                    .order('display_order', { ascending: true });
+
+                if (error) {
+                    console.error('❌ Categories loading error:', error);
+                    throw error;
+                }
+
+                currentCategories = data || [];
+                console.log('✅ Categories loaded successfully:', currentCategories.length, 'items');
+                console.log('📋 Categories:', currentCategories);
+                
+            } catch (error) {
+                console.error('💥 Error loading categories:', error);
+                console.log('🔄 Using fallback categories...');
+                
+                // Robust fallback categories
+                currentCategories = [
+                    { id: 'aari', name: 'Aari Works', display_order: 1 },
+                    { id: 'children', name: 'Children\'s Wear', display_order: 2 },
+                    { id: 'painting', name: 'Hand Painted', display_order: 3 }
+                ];
+                console.log('✅ Fallback categories set');
+            }
+        }
+
+        // Load works from Supabase with comprehensive error handling
+        async function loadWorks() {
+            try {
+                console.log('🔄 Loading works...');
+                
+                const { data, error } = await supabase
+                    .from('works')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.error('❌ Works loading error:', error);
+                    throw error;
+                }
+
+                currentWorks = data || [];
+                console.log('✅ Works loaded successfully:', currentWorks.length, 'items');
+                console.log('📋 Sample work:', currentWorks[0]);
+                
+            } catch (error) {
+                console.error('💥 Error loading works:', error);
+                console.log('🚨 Database connection issue detected');
+                
+                currentWorks = [];
+                
+                // Show comprehensive error message to user
+                const showcaseGrid = document.getElementById('showcase-grid');
+                if (showcaseGrid) {
+                    showcaseGrid.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 3rem; background: #fee2e2; border-radius: 20px; border: 2px solid #fecaca;">
+                            <h3 style="color: #dc2626; margin-bottom: 1.5rem; font-size: 1.5rem;">⚠️ Database Connection Issue</h3>
+                            <p style="color: #7f1d1d; margin-bottom: 1rem; font-size: 1.1rem;">Unable to load works from database</p>
+                            <div style="background: white; padding: 2rem; border-radius: 12px; margin: 1rem 0; text-align: left;">
+                                <h4 style="color: #374151; margin-bottom: 1rem;">Troubleshooting Steps:</h4>
+                                <ul style="color: #6b7280; line-height: 1.8;">
+                                    <li>✓ Check browser console for detailed errors</li>
+                                    <li>✓ Verify Supabase project is active</li>
+                                    <li>✓ Ensure RLS policies allow read access</li>
+                                    <li>✓ Confirm 'works' and 'categories' tables exist</li>
+                                    <li>✓ Check internet connection</li>
+                                </ul>
+                            </div>
+                            <p style="color: #7f1d1d; font-size: 0.95rem;">
+                                Open browser console (F12) for detailed error information
+                            </p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load all works for showcase
+        async function loadFeaturedWorks() {
+            try {
+                // Display all works in the showcase section
+                displayShowcase(currentWorks.slice(0, 6));
+            } catch (error) {
+                console.error('Error loading works for showcase:', error);
+                displayShowcase([]);
+            }
+        }
+
+        // 3D Carousel Implementation - Uses actual works data
+        function initializeCarousel() {
+            const carousel = document.getElementById('carousel');
+            const dotsContainer = document.getElementById('carousel-dots');
+            const carouselContainer = document.getElementById('carousel-container');
+            
+            // Use actual works data for carousel (up to 7 items)
+            const carouselWorks = currentWorks.slice(0, 7);
+            
+            if (carouselWorks.length === 0) return;
+
+            // Clear existing content
+            carousel.innerHTML = '';
+            dotsContainer.innerHTML = '';
+
+            // Create carousel items
+            carouselWorks.forEach((work, index) => {
+                const item = document.createElement('div');
+                item.className = 'carousel-item';
+                item.innerHTML = `
+                    <img src="${work.image_url || work.image_urls?.[0] || 'https://via.placeholder.com/350x450/87ceeb/1e3a8a?text=No+Image'}" 
+                         alt="${work.name}">
+                    <div class="overlay">
+                        <h3>${work.name}</h3>
+                        <p>${work.description}</p>
+                    </div>
+                `;
+                
+                item.addEventListener('click', () => showWorkDetail(work.id));
+                carousel.appendChild(item);
+
+                // Create dot
+                const dot = document.createElement('div');
+                dot.className = index === 0 ? 'carousel-dot active' : 'carousel-dot';
+                dot.addEventListener('click', () => goToCarouselSlide(index));
+                dotsContainer.appendChild(dot);
+            });
+
+            // Add swipe functionality
+            let startX = 0;
+            let isDragging = false;
+
+            carouselContainer.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                isDragging = true;
+                clearInterval(carouselInterval);
+            });
+
+            carouselContainer.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+            });
+
+            carouselContainer.addEventListener('touchend', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                
+                const endX = e.changedTouches[0].clientX;
+                const diff = startX - endX;
+                
+                if (Math.abs(diff) > 50) {
+                    if (diff > 0) {
+                        nextCarouselSlide();
+                    } else {
+                        prevCarouselSlide();
+                    }
+                }
+                
+                startCarousel();
+            });
+
+            // Add mouse drag support
+            carouselContainer.addEventListener('mousedown', (e) => {
+                startX = e.clientX;
+                isDragging = true;
+                clearInterval(carouselInterval);
+                e.preventDefault();
+            });
+
+            carouselContainer.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+            });
+
+            carouselContainer.addEventListener('mouseup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                
+                const endX = e.clientX;
+                const diff = startX - endX;
+                
+                if (Math.abs(diff) > 50) {
+                    if (diff > 0) {
+                        nextCarouselSlide();
+                    } else {
+                        prevCarouselSlide();
+                    }
+                }
+                
+                startCarousel();
+            });
+
+            updateCarousel();
+            if (carouselWorks.length > 1) {
+                startCarousel();
+            }
+        }
+
+        function nextCarouselSlide() {
+            const items = document.querySelectorAll('.carousel-item');
+            if (items.length > 1) {
+                carouselIndex = (carouselIndex + 1) % items.length;
+                updateCarousel();
+            }
+        }
+
+        function prevCarouselSlide() {
+            const items = document.querySelectorAll('.carousel-item');
+            if (items.length > 1) {
+                carouselIndex = carouselIndex === 0 ? items.length - 1 : carouselIndex - 1;
+                updateCarousel();
+            }
+        }
+
+        function updateCarousel() {
+            const items = document.querySelectorAll('.carousel-item');
+            const dots = document.querySelectorAll('.carousel-dot');
+            const totalItems = items.length;
+            
+            if (totalItems === 0) return;
+
+            items.forEach((item, index) => {
+                const angle = (360 / totalItems) * (index - carouselIndex);
+                const rotateY = angle;
+                const translateZ = 400; // Increased distance for larger circle
+                
+                item.style.transform = `rotateY(${rotateY}deg) translateZ(${translateZ}px)`;
+                
+                if (index === carouselIndex) {
+                    item.style.opacity = '1';
+                    item.style.zIndex = '10';
+                } else {
+                    item.style.opacity = '1'; // Changed from 0.7 to 1 for full opacity
+                    item.style.zIndex = '1';
+                }
+            });
+
+            // Update dots
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === carouselIndex);
+            });
+
+            // Update carousel rotation
+            const carousel = document.getElementById('carousel');
+            const angle = (360 / totalItems) * carouselIndex;
+            carousel.style.transform = `rotateY(${-angle}deg)`;
+        }
+
+        function goToCarouselSlide(index) {
+            carouselIndex = index;
+            updateCarousel();
+        }
+
+        function startCarousel() {
+            carouselInterval = setInterval(() => {
+                const items = document.querySelectorAll('.carousel-item');
+                if (items.length > 1) {
+                    carouselIndex = (carouselIndex + 1) % items.length;
+                    updateCarousel();
+                }
+            }, 4000);
+        }
+
+        // Display showcase grid
+        function displayShowcase(works) {
+            const showcaseGrid = document.getElementById('showcase-grid');
+            
+            if (works.length === 0) {
+                showcaseGrid.innerHTML = '<div class="loading">No works available</div>';
+                return;
+            }
+
+            showcaseGrid.innerHTML = '';
+            
+            works.slice(0, 6).forEach((work, index) => {
+                const showcaseItem = document.createElement('div');
+                showcaseItem.className = 'showcase-item';
+                showcaseItem.dataset.workId = work.id;
+                
+                showcaseItem.innerHTML = `
+                    <img src="${work.image_url || work.image_urls?.[0] || 'https://via.placeholder.com/300x200/87ceeb/1e3a8a?text=No+Image'}" 
+                         alt="${work.name}" 
+                         loading="lazy">
+                    <div class="showcase-overlay">
+                        <div class="work-name">${work.name}</div>
+                        <div class="work-description">${work.description}</div>
+                    </div>
+                `;
+                
+                showcaseGrid.appendChild(showcaseItem);
+            });
+
+            // Initialize showcase interactions
+            setTimeout(initializeShowcase, 100);
+        }
+
+        // Initialize showcase interactions
+        function initializeShowcase() {
+            const showcaseItems = document.querySelectorAll('.showcase-item');
+            
+            showcaseItems.forEach(item => {
+                item.addEventListener('mouseenter', () => {
+                    showcaseItems.forEach(otherItem => {
+                        if (otherItem !== item) {
+                            otherItem.classList.add('blur');
+                        }
+                    });
+                });
+
+                item.addEventListener('mouseleave', () => {
+                    showcaseItems.forEach(otherItem => {
+                        otherItem.classList.remove('blur');
+                    });
+                });
+
+                item.addEventListener('click', () => {
+                    const workId = item.dataset.workId;
+                    if (workId) {
+                        showWorkDetail(workId);
+                    }
+                });
+            });
+        }
+
+        // Navigation
+        function updateNavigation() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => link.classList.remove('active'));
+            
+            if (currentPage === 'home') {
+                navLinks[0].classList.add('active');
+            } else if (currentPage === 'works') {
+                navLinks[1].classList.add('active');
+            } else if (currentPage === 'about') {
+                navLinks[2].classList.add('active');
+            }
+        }
+
+        function showHomePage() {
+            document.getElementById('works-page').classList.add('hidden');
+            document.getElementById('work-detail-page').classList.add('hidden');
+            document.getElementById('home-page').classList.remove('hidden');
+            currentPage = 'home';
+            updateNavigation();
+        }
+
+        function showWorksPage() {
+            document.getElementById('home-page').classList.add('hidden');
+            document.getElementById('work-detail-page').classList.add('hidden');
+            document.getElementById('works-page').classList.remove('hidden');
+            currentPage = 'works';
+            updateNavigation();
+            displayCategoryTabs();
+            displayWorksGrid();
+        }
+
+        function scrollToAbout() {
+            if (currentPage !== 'home') {
+                showHomePage();
+                setTimeout(() => {
+                    document.getElementById('about').scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                }, 300);
+            } else {
+                document.getElementById('about').scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        // Category tabs
+        function displayCategoryTabs() {
+            const categoryTabs = document.getElementById('category-tabs');
+            
+            if (currentCategories.length === 0) {
+                categoryTabs.innerHTML = '<div class="loading">No categories available</div>';
+                return;
+            }
+
+            categoryTabs.innerHTML = '';
+
+            const allTab = document.createElement('div');
+            allTab.className = 'category-tab active';
+            allTab.textContent = 'All Collections';
+            allTab.addEventListener('click', () => filterWorksByCategory('all'));
+            categoryTabs.appendChild(allTab);
+
+            currentCategories.forEach(category => {
+                const tab = document.createElement('div');
+                tab.className = 'category-tab';
+                tab.textContent = category.name;
+                tab.dataset.categoryId = category.id;
+                tab.addEventListener('click', () => filterWorksByCategory(category.id));
+                categoryTabs.appendChild(tab);
+            });
+        }
+
+        function filterWorksByCategory(categoryId) {
+            const tabs = document.querySelectorAll('.category-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            if (categoryId === 'all') {
+                tabs[0].classList.add('active');
+                displayWorksGrid(currentWorks);
+            } else {
+                const activeTab = document.querySelector(`[data-category-id="${categoryId}"]`);
+                if (activeTab) activeTab.classList.add('active');
+                
+                const filteredWorks = currentWorks.filter(work => work.category === categoryId);
+                displayWorksGrid(filteredWorks);
+            }
+        }
+
+        // Works grid
+        function displayWorksGrid(works = currentWorks) {
+            const worksGrid = document.getElementById('works-grid');
+            
+            if (works.length === 0) {
+                worksGrid.innerHTML = '<div class="loading">No works available in this category</div>';
+                return;
+            }
+
+            worksGrid.innerHTML = '';
+
+            works.forEach(work => {
+                const workCard = document.createElement('div');
+                workCard.className = 'work-card';
+                workCard.addEventListener('click', () => showWorkDetail(work.id));
+                
+                const categoryName = currentCategories.find(cat => cat.id === work.category)?.name || work.category;
+                
+                workCard.innerHTML = `
+                    <img src="${work.image_url || work.image_urls?.[0] || 'https://via.placeholder.com/320x280/87ceeb/1e3a8a?text=No+Image'}" 
+                         alt="${work.name}" 
+                         loading="lazy">
+                    <div class="work-card-content">
+                        <div class="category-badge">${categoryName}</div>
+                        <h3>${work.name}</h3>
+                        <p>${work.description}</p>
+                    </div>
+                `;
+                
+                worksGrid.appendChild(workCard);
+            });
+        }
+
+        // Work detail page
+        function showWorkDetail(workId) {
+            const work = currentWorks.find(w => w.id == workId);
+            
+            if (!work) {
+                alert('Work not found');
+                return;
+            }
+
+            document.getElementById('home-page').classList.add('hidden');
+            document.getElementById('works-page').classList.add('hidden');
+            document.getElementById('work-detail-page').classList.remove('hidden');
+            currentPage = 'work-detail';
+
+            const container = document.getElementById('work-detail-container');
+            const categoryName = currentCategories.find(cat => cat.id === work.category)?.name || work.category;
+            
+            container.innerHTML = `
+                <div class="work-image-gallery">
+                    <img src="${work.image_url || work.image_urls?.[0] || 'https://via.placeholder.com/500x500/87ceeb/1e3a8a?text=No+Image'}" 
+                         alt="${work.name}">
+                </div>
+                <div class="work-info">
+                    <div class="category-badge">${categoryName}</div>
+                    <h1>${work.name}</h1>
+                    <p>${work.description}</p>
+                    
+                    <button class="whatsapp-btn" id="whatsapp-order-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/>
+                        </svg>
+                        Order via WhatsApp
+                    </button>
+                    
+                    <div style="margin-top: 2rem;">
+                        <button class="back-btn" onclick="showWorksPage()">
+                            ← Back to Collections
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('whatsapp-order-btn').addEventListener('click', function() {
+                orderViaWhatsApp(work.name, categoryName);
+            });
+        }
+
+        // WhatsApp functions
+        function orderViaWhatsApp(workName, categoryName) {
+            const phoneNumber = '919778718488';
+            const message = `Hi! I'm interested in *${workName}* from your *${categoryName}* collection.
+
+Could you please provide more details about:
+• Pricing
+• Availability  
+• Customization options
+• Delivery time
+
+Thank you!`;
+
+            openWhatsApp(phoneNumber, message);
+        }
+
+        function contactViaWhatsApp() {
+            const phoneNumber = '919778718488';
+            const message = `Hi! I would like to know more about Thira Fashion and your handcrafted clothing collections. Could you please provide more information?`;
+            
+            openWhatsApp(phoneNumber, message);
+        }
+
+        function openWhatsApp(phoneNumber, message) {
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappWebUrl = `https://web.whatsapp.com/send?phone=${phoneNumber}&text=${encodedMessage}`;
+            const whatsappMobileUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+            
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            if (isMobile) {
+                window.open(whatsappMobileUrl, '_blank');
+            } else {
+                const newWindow = window.open(whatsappWebUrl, '_blank');
+                setTimeout(() => {
+                    if (newWindow && newWindow.closed) {
+                        window.open(whatsappMobileUrl, '_blank');
+                    }
+                }, 3000);
+            }
+        }
+
+        // Mobile menu
+        document.querySelector('.mobile-menu').addEventListener('click', function() {
+            const navMenu = document.querySelector('.nav-menu');
+            navMenu.style.display = navMenu.style.display === 'flex' ? 'none' : 'flex';
+        });
+
+        // Handle browser navigation
+        window.addEventListener('popstate', function(e) {
+            if (currentPage !== 'home') {
+                showHomePage();
+            }
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        });
+    </script>
+</body>
+</html>
